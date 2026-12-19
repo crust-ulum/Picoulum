@@ -1,0 +1,133 @@
+<html>
+<head>
+<title>Picoulum</title>
+</head>
+<body>
+<script>
+e = document.createElement("div")
+e.setAttribute("style","font-family:'consolas',monospace;font-size:30px;white-space:pre-wrap;word-break:break-word;color:white")
+document.body.appendChild(e)
+
+function play(x,y) {
+    w = new Audio(x)
+    w.preservesPitch = false; w.playbackRate = y
+    w.play()
+}
+function simplify(x) {
+    let y = [x[0]<0?-x[0]:x[0],x[1]<0?-x[1]:x[1]]
+    while (y[1] != 0) {
+        y = [y[1],y[0]%y[1]]
+    }
+    return [x[0]/y[0],x[1]/y[0]]
+}
+function conv(x) {
+    if (x[0] < 0) return "-"+conv([-x[0],x[1]])
+    if (x[0] == 0) return "0"
+    let l = 0
+    let l2 = x[1]
+    let rem = x[0]%x[1] == 1
+    while (l2 > 1) {
+        l2 /= 2n; l++
+    }
+    let mu = (x[0]%x[1]).toString(2).padStart(l,"0")
+    let nmu = [1]
+    let cmu = mu[0]
+    for (let i = 1; i < mu.length; i++) {
+        if (mu[i] == cmu) {
+            nmu[nmu.length-1]++
+        } else {
+            nmu[nmu.length-1] = nmu[nmu.length-1] > 3 ? `${cmu}<sup>${nmu[nmu.length-1]}</sup>` : cmu.repeat(nmu[nmu.length-1])
+            cmu = mu[i]
+            nmu.push(1)
+        }
+    }
+    nmu[nmu.length-1] = nmu[nmu.length-1] > 3 ? `${cmu}<sup>${nmu[nmu.length-1]}</sup>` : cmu.repeat(nmu[nmu.length-1])
+    return `${(x[0]/x[1]).toString(2)}.${nmu.join("")}`
+}
+function convi(x) {
+    if (!x.includes(".")) return convi(x+".0")
+    x = x.split(".")
+    let v = x[1].length
+    x = x.join("")
+    return [BigInt("0b"+x),2n**BigInt(v)]
+}
+function tickf() {
+    if (c) return
+    if (!(l[0].b === undefined)) {
+        c = true
+        l = [l[0].b[0],l[0].b[1]*2n]
+        play('https://github.com/SpectralPack/Talisman/raw/refs/heads/main/assets/sounds/TetrationalMult.wav',1)
+        return
+    }
+    let r = null
+    let v = l[l.length-1]
+    if (v.w[0] < 0) {
+        l[l.length-1].r = [-v.w[0],v.w[1]]
+    } else {
+        let A = v.a === undefined
+        let B = v.b === undefined
+        if (A && B) {
+            l.push({w: simplify([v.w[0]-v.w[1],v.w[1]])})
+        } else if (!A && B) {
+            l.push({w: simplify([v.w[0]*v.a[1]-v.a[0]*v.w[1],v.w[1]*v.a[1]])})
+        } else {
+            l[l.length-1].r = [v.b[0],v.b[1]*2n]
+        }
+    }
+    if (!(v.r === undefined)) {
+        l[l.length-1].r = simplify(l[l.length-1].r)
+        let y = l[l.length-1].r
+        l.pop()
+        let A = l[l.length-1].a === undefined
+        let B = l[l.length-1].b === undefined
+        if (A && B) {
+            l[l.length-1].a = y
+        } else if (!A && B) {
+            l[l.length-1].b = y
+        }
+    }
+}
+function tick() {
+    tickf()
+    if (c) {
+        e.innerHTML = sig+`Result: 1/${l[1].toLocaleString()}`
+        return
+    } else {
+        e.innerHTML = sig+l.toReversed().map((x)=>{
+            return `${conv(x.w)}${x.a===undefined?"":"~"+conv(x.a)}${x.b===undefined?"":"-"+conv(x.b)}`
+        }).join("\n")
+    }
+    if (l[l.length-1].w[0] < 0) {
+        combo = 0
+    } else {
+        if (ul > l.length) {
+            if (combo <= 30) combo++
+            play('https://github.com/SpectralPack/Talisman/raw/refs/heads/main/assets/sounds/ExponentialMult.wav',(combo-1)*0.05+1)
+        } else {
+            combo = 0
+        }
+    }
+    ul = l.length
+}
+c = false
+l = [{w: convi(prompt("Enter positive number in binary (ex. 10.01):"))}]
+ul = 0
+combo = 0
+document.bgColor = "black"
+sig = "M(x) = if x < 0 (-x) else M(x-M(x-1))/2\n".fontcolor("#888")
+
+n = 1
+e.innerHTML = conv(l[0].w)
+t = Date.now()
+dt = 0
+I = setInterval(()=>{
+    dt += Date.now()-t
+    t = Date.now()
+    if (dt > 100*2**(combo/12)) {
+        tick()
+        dt = 0
+    }
+}, 0)
+</script>
+</body>
+</html>
